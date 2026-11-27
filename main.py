@@ -3,13 +3,16 @@ from pathlib import Path
 from app.ingestion.loader import load_pdf
 from app.ingestion.chunker import chunk_text
 from app.embeddings.model import EmbeddingModel
-from app.retrieval.similarity import calculate_similarity, rank_by_similarity
+from app.retrieval.vector_store import VectorStore
+from app.retrieval.retriever import Retriever
 
 
 def main():
+
+    # INDEXING PIPELINE
+
     file_path = Path("data/resume.pdf")
 
-    # Extract Markdown
     markdown_text = load_pdf(file_path)
 
     if not markdown_text.strip():
@@ -20,7 +23,6 @@ def main():
         encoding="utf-8"
     )
 
-    # Generate chunks
     chunks = chunk_text(
         text=markdown_text,
         chunk_size=500,
@@ -30,24 +32,60 @@ def main():
     if not chunks:
         raise ValueError("No chunks generated")
 
-    # Load embedding model
     embedding_model = EmbeddingModel()
 
-    # Generate document embeddings
-    document_embeddings = embedding_model.embed_documents(chunks)
+    embeddings = embedding_model.embed_documents(chunks)
 
-    # Generate a query embedding
-    question = input("\nAsk a question: ")
-    query_embedding = embedding_model.embed_query(question)
+    vector_store = VectorStore()
 
-    # Calculate similarity scores
-    scores = calculate_similarity(
-        query_embedding=query_embedding,
-        document_embeddings=document_embeddings
+    vector_store.add_documents(
+        chunks=chunks,
+        embeddings=embeddings
     )
 
-    # Rank document chunks
-    ranked_indices = rank_by_similarity(scores)
+    retriever = Retriever(
+        embedding_model=embedding_model,
+        vector_store=vector_store
+    )
+
+    print("Resume indexed successfully")
+    print(f"Total chunks: {len(chunks)}")
+
+
+    # QUERY PIPELINE
+
+    while True:
+
+        question = input(
+            "\nAsk a question (or 'exit'): "
+        ).strip()
+
+        if question.lower() == "exit":
+            break
+
+        if not question:
+            continue
+
+        results = retriever.retrieve(
+            question=question,
+            top_k=3
+        )
+
+        if not results:
+            print("No relevant information found")
+            continue
+
+        print("\n--- Retrieved Chunks ---")
+
+        for rank, result in enumerate(
+            results,
+            start=1
+        ):
+            print(f"\nRank: {rank}")
+            print(f"Chunk ID: {result.chunk_id}")
+            print(f"Similarity: {result.score:.4f}")
+            print("-" * 50)
+            print(result.text)
 
 
 if __name__ == "__main__":
