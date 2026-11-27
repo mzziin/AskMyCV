@@ -1,0 +1,16 @@
+# Virtual environment
+env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+
+# Private documents
+data/
+
+# Testing cache
+.pytest_cache/
