@@ -2,6 +2,7 @@ from pathlib import Path
 
 from app.ingestion.loader import load_pdf
 from app.ingestion.chunker import chunk_text
+from app.embeddings.model import EmbeddingModel
 
 
 def main():
@@ -9,6 +10,9 @@ def main():
 
     # Extract Markdown
     markdown_text = load_pdf(file_path)
+
+    if not markdown_text.strip():
+        raise ValueError("No text extracted from PDF")
 
     Path("data/resume.md").write_text(
         markdown_text,
@@ -22,12 +26,21 @@ def main():
         chunk_overlap=100
     )
 
-    # Display chunks
-    for index, chunk in enumerate(chunks, start=1):
-        print(f"\n--- Chunk {index} ---")
-        print(chunk)
+    if not chunks:
+        raise ValueError("No chunks generated")
 
-    print(f"\nTotal chunks: {len(chunks)}")
+    # Load embedding model
+    embedding_model = EmbeddingModel()
+
+    # Generate document embeddings
+    embeddings = embedding_model.embed_documents(chunks)
+
+    # Generate a query embedding
+    question = input("\nAsk a question: ")
+
+    query_embedding = embedding_model.embed_query(
+        question
+    )
 
 
 if __name__ == "__main__":
