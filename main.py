@@ -3,6 +3,7 @@ from pathlib import Path
 from app.ingestion.loader import load_pdf
 from app.ingestion.chunker import chunk_text
 from app.embeddings.model import EmbeddingModel
+from app.retrieval.similarity import calculate_similarity, rank_by_similarity
 
 
 def main():
@@ -33,14 +34,20 @@ def main():
     embedding_model = EmbeddingModel()
 
     # Generate document embeddings
-    embeddings = embedding_model.embed_documents(chunks)
+    document_embeddings = embedding_model.embed_documents(chunks)
 
     # Generate a query embedding
     question = input("\nAsk a question: ")
+    query_embedding = embedding_model.embed_query(question)
 
-    query_embedding = embedding_model.embed_query(
-        question
+    # Calculate similarity scores
+    scores = calculate_similarity(
+        query_embedding=query_embedding,
+        document_embeddings=document_embeddings
     )
+
+    # Rank document chunks
+    ranked_indices = rank_by_similarity(scores)
 
 
 if __name__ == "__main__":
