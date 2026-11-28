@@ -22,8 +22,7 @@ class Retriever:
         if not question.strip():
             raise ValueError("Question cannot be empty")
 
-        query_embedding = (
-self.embedding_model.embed_query(question))
+        query_embedding = (self.embedding_model.embed_query(question))
 
         return self.vector_store.search(
             query_embedding=query_embedding,

@@ -1,13 +1,19 @@
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from app.ingestion.loader import load_pdf
 from app.ingestion.chunker import chunk_text
 from app.embeddings.model import EmbeddingModel
 from app.retrieval.vector_store import VectorStore
 from app.retrieval.retriever import Retriever
+from app.generation.llm import LLM
+from app.rag.pipeline import RAGPipeline
 
 
 def main():
+
+    load_dotenv()
 
     # INDEXING PIPELINE
 
@@ -43,14 +49,22 @@ def main():
         embeddings=embeddings
     )
 
+    # INITIALIZE RAG
+
     retriever = Retriever(
         embedding_model=embedding_model,
         vector_store=vector_store
     )
 
+    llm = LLM()
+
+    rag_pipeline = RAGPipeline(
+        retriever=retriever,
+        llm=llm
+    )
+
     print("Resume indexed successfully")
     print(f"Total chunks: {len(chunks)}")
-
 
     # QUERY PIPELINE
 
@@ -66,26 +80,19 @@ def main():
         if not question:
             continue
 
-        results = retriever.retrieve(
-            question=question,
-            top_k=3
-        )
+        try:
 
-        if not results:
-            print("No relevant information found")
-            continue
+            response = rag_pipeline.ask(
+                question=question,
+                top_k=3
+            )
 
-        print("\n--- Retrieved Chunks ---")
+            print("\n--- Answer ---")
+            print(response.answer)
 
-        for rank, result in enumerate(
-            results,
-            start=1
-        ):
-            print(f"\nRank: {rank}")
-            print(f"Chunk ID: {result.chunk_id}")
-            print(f"Similarity: {result.score:.4f}")
-            print("-" * 50)
-            print(result.text)
+        except Exception as error:
+
+            print(f"\nRequest failed: {error}")
 
 
 if __name__ == "__main__":
