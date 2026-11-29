@@ -1,0 +1,22 @@
+[
+    {
+        "question": "What is the candidate's highest educational qualification?",
+        "reference": "Master of Computer Applications (MCA)."
+    },
+    {
+        "question": "What database was used in WorkNet?",
+        "reference": "Microsoft SQL Server."
+    },
+    {
+        "question": "How does Pied Piper transfer files?",
+        "reference": "Peer-to-peer file transfer using WebRTC DataChannels."
+    },
+    {
+        "question": "What framework was used for signaling in Pied Piper?",
+        "reference": "FastAPI."
+    },
+    {
+        "question": "How are passwords secured in WorkNet?",
+        "reference": "Passwords are hashed using BCrypt."
+    }
+]

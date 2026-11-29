@@ -10,64 +10,52 @@ from app.retrieval.retriever import Retriever
 from app.generation.llm import LLM
 from app.rag.pipeline import RAGPipeline
 
+def build_pipeline() -> RAGPipeline:
+
+        load_dotenv()
+
+        markdown_text = load_pdf(
+            Path("data/resume.pdf")
+        )
+
+        if not markdown_text.strip():
+            raise ValueError("No text extracted from PDF")
+
+        chunks = chunk_text(
+            text=markdown_text,
+            chunk_size=500,
+            chunk_overlap=100
+        )
+
+        if not chunks:
+            raise ValueError("No chunks generated")
+        
+        embedding_model = EmbeddingModel()
+
+        embeddings = embedding_model.embed_documents(chunks)
+
+        vector_store = VectorStore()
+
+        vector_store.add_documents(
+            chunks=chunks,
+            embeddings=embeddings
+        )
+
+        retriever = Retriever(
+            embedding_model=embedding_model,
+            vector_store=vector_store
+        )
+
+        return RAGPipeline(
+            retriever=retriever,
+            llm=LLM()
+        )
 
 def main():
 
-    load_dotenv()
-
-    # INDEXING PIPELINE
-
-    file_path = Path("data/resume.pdf")
-
-    markdown_text = load_pdf(file_path)
-
-    if not markdown_text.strip():
-        raise ValueError("No text extracted from PDF")
-
-    Path("data/resume.md").write_text(
-        markdown_text,
-        encoding="utf-8"
-    )
-
-    chunks = chunk_text(
-        text=markdown_text,
-        chunk_size=500,
-        chunk_overlap=100
-    )
-
-    if not chunks:
-        raise ValueError("No chunks generated")
-
-    embedding_model = EmbeddingModel()
-
-    embeddings = embedding_model.embed_documents(chunks)
-
-    vector_store = VectorStore()
-
-    vector_store.add_documents(
-        chunks=chunks,
-        embeddings=embeddings
-    )
-
-    # INITIALIZE RAG
-
-    retriever = Retriever(
-        embedding_model=embedding_model,
-        vector_store=vector_store
-    )
-
-    llm = LLM()
-
-    rag_pipeline = RAGPipeline(
-        retriever=retriever,
-        llm=llm
-    )
-
-    print("Resume indexed successfully")
-    print(f"Total chunks: {len(chunks)}")
+    rag_pipeline = build_pipeline()
 
     # QUERY PIPELINE
-
     while True:
 
         question = input(
