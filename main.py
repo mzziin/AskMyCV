@@ -85,14 +85,6 @@ def main():
             print("\n--- Answer ---")
             print(response.answer)
             
-            for source in response.sources:
-                print(f"\nChunk ID: {source.chunk_id}")
-                print(f"File: {source.metadata['source']}")
-                print(f"Page: {source.metadata['page']}")
-                print(f"Section: {source.metadata['section']}")
-                print(f"Similarity: {source.score:.4f}")
-                print(source.text)
-
         except Exception as error:
 
             print(f"\nRequest failed: {error}")
