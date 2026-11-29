@@ -1,4 +1,4 @@
-# Resume RAG
+# AskMyCV
 
 A Retrieval-Augmented Generation (RAG) application that processes PDF resumes and answers natural language questions based on their content.
 
@@ -63,7 +63,7 @@ Answer
 ## Project Structure
 
 ```text
-resume-rag/
+AskMyCV/
 ├── app/
 │   ├── ingestion/
 │   │   ├── loader.py
@@ -117,7 +117,7 @@ Create a `.env` file in the project root:
 
 ```env
 GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-2.5-flash-lite
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Generate an API key from [Google AI Studio](https://aistudio.google.com/apikey).
