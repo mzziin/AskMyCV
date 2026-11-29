@@ -1,5 +1,6 @@
 import numpy as np
 from sentence_transformers import SentenceTransformer
+from langchain_core.documents import Document
 
 
 class EmbeddingModel:
@@ -22,10 +23,15 @@ class EmbeddingModel:
             device="cpu"
         )
 
-    def embed_documents(self, chunks: list[str]) -> np.ndarray:
+    def embed_documents(self, documents: list[Document]) -> np.ndarray:
+
+        texts = [
+            document.page_content
+            for document in documents
+        ]
 
         return self.model.encode(
-            chunks,
+            texts,
             batch_size=8,
             convert_to_numpy=True,
             normalize_embeddings=True

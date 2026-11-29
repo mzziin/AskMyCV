@@ -2,6 +2,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from langchain_core.documents import Document
+
 from app.retrieval.similarity import (
     calculate_similarity,
     rank_by_similarity
@@ -10,33 +12,50 @@ from app.retrieval.similarity import (
 
 @dataclass
 class SearchResult:
-    chunk_id: int
-    text: str
+
+    document: Document
     score: float
+
+    @property
+    def text(self) -> str:
+        return self.document.page_content
+
+    @property
+    def chunk_id(self) -> str:
+        return self.document.metadata["chunk_id"]
+
+    @property
+    def metadata(self) -> dict:
+        return self.document.metadata
 
 
 class VectorStore:
 
     def __init__(self):
-        self.chunks: list[str] = []
+
+        self.documents: list[Document] = []
         self.embeddings: np.ndarray | None = None
 
     def add_documents(
         self,
-        chunks: list[str],
+        documents: list[Document],
         embeddings: np.ndarray
     ) -> None:
 
         if embeddings.ndim != 2:
             raise ValueError("Embeddings must be a 2D matrix")
 
-        if len(chunks) != len(embeddings):
-            raise ValueError("Number of chunks and embeddings must match")
+        if len(documents) != len(embeddings):
+            raise ValueError("Document and embedding count must match")
 
-        if not chunks:
+        if not documents:
             raise ValueError("No documents provided")
 
-        self.chunks = chunks.copy()
+        self.documents = [
+            document.model_copy(deep=True)
+            for document in documents
+        ]
+
         self.embeddings = embeddings.copy()
 
     def search(
@@ -59,23 +78,20 @@ class VectorStore:
 
         ranked_indices = rank_by_similarity(scores)
 
-        top_indices = ranked_indices[:top_k]
-
         results = []
 
-        for index in top_indices:
+        for index in ranked_indices[:top_k]:
 
             score = float(scores[index])
 
             if threshold is not None and score < threshold:
                 continue
 
-            result = SearchResult(
-                chunk_id=int(index),
-                text=self.chunks[index],
-                score=score
+            results.append(
+                SearchResult(
+                    document=self.documents[index],
+                    score=score
+                )
             )
-
-            results.append(result)
 
         return results

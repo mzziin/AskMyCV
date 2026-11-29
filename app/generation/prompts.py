@@ -15,19 +15,23 @@ Follow these rules:
 """
 
 
-def build_prompt(question: str, results: list[SearchResult]) -> str:
+def build_prompt(question: str,results: list[SearchResult]) -> str:
 
-    context = "\n\n".join(
-        f"[Chunk {result.chunk_id}]\n{result.text}"
-        for result in results
-    )
+        context = "\n\n".join(
+            f"[Source {index}]\n"
+            f"File: {result.metadata['source']}\n"
+            f"Page: {result.metadata['page']}\n"
+            f"Section: {result.metadata['section']}\n"
+            f"{result.text}"
+            for index, result in enumerate(results, start=1)
+        )
 
-    return f"""
-        Resume context:
-        --- BEGIN CONTEXT ---
-        {context}
-        --- END CONTEXT ---
+        return f"""
+    Resume context:
+    --- BEGIN CONTEXT ---
+    {context}
+    --- END CONTEXT ---
 
-        Question:
-        {question}
-        """
+    Question:
+    {question}
+    """

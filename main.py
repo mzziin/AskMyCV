@@ -3,57 +3,63 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from app.ingestion.loader import load_pdf
-from app.ingestion.chunker import chunk_text
 from app.embeddings.model import EmbeddingModel
 from app.retrieval.vector_store import VectorStore
 from app.retrieval.retriever import Retriever
 from app.generation.llm import LLM
 from app.rag.pipeline import RAGPipeline
+from app.ingestion.chunker import chunk_documents
 
 def build_pipeline() -> RAGPipeline:
 
-        load_dotenv()
+    load_dotenv()
 
-        markdown_text = load_pdf(
-            Path("data/resume.pdf")
-        )
+    # Load page documents
+    documents = load_pdf(
+        Path("data/resume.pdf")
+    )
 
-        if not markdown_text.strip():
-            raise ValueError("No text extracted from PDF")
+    if not documents:
+        raise ValueError("No documents extracted")
 
-        embedding_model = EmbeddingModel()
+    # Initialize embedding model
+    embedding_model = EmbeddingModel()
 
-        # Advanced chunking
-        chunks = chunk_text(
-            text=markdown_text,
-            tokenizer=embedding_model.tokenizer,
-            chunk_size=200,
-            chunk_overlap=30,
-            max_tokens=embedding_model.max_seq_length
-        )
+    # Generate structured chunks
+    chunks = chunk_documents(
+        documents=documents,
+        tokenizer=embedding_model.tokenizer,
+        chunk_size=200,
+        chunk_overlap=30,
+        max_tokens=embedding_model.max_seq_length
+    )
 
-        if not chunks:
-            raise ValueError("No chunks generated")
-        
+    if not chunks:
+        raise ValueError("No chunks generated")
 
-        embeddings = embedding_model.embed_documents(chunks)
+    # Generate embeddings
+    embeddings = embedding_model.embed_documents(
+        chunks
+    )
 
-        vector_store = VectorStore()
+    # Store documents and embeddings
+    vector_store = VectorStore()
 
-        vector_store.add_documents(
-            chunks=chunks,
-            embeddings=embeddings
-        )
+    vector_store.add_documents(
+        documents=chunks,
+        embeddings=embeddings
+    )
 
-        retriever = Retriever(
-            embedding_model=embedding_model,
-            vector_store=vector_store
-        )
+    retriever = Retriever(
+        embedding_model=embedding_model,
+        vector_store=vector_store
+    )
 
-        return RAGPipeline(
-            retriever=retriever,
-            llm=LLM()
-        )
+    return RAGPipeline(
+        retriever=retriever,
+        llm=LLM()
+    )
+
 
 def main():
 
@@ -62,9 +68,7 @@ def main():
     # QUERY PIPELINE
     while True:
 
-        question = input(
-            "\nAsk a question (or 'exit'): "
-        ).strip()
+        question = input("\nAsk a question (or 'exit'): ").strip()
 
         if question.lower() == "exit":
             break
@@ -73,7 +77,6 @@ def main():
             continue
 
         try:
-
             response = rag_pipeline.ask(
                 question=question,
                 top_k=3
@@ -81,6 +84,14 @@ def main():
 
             print("\n--- Answer ---")
             print(response.answer)
+            
+            for source in response.sources:
+                print(f"\nChunk ID: {source.chunk_id}")
+                print(f"File: {source.metadata['source']}")
+                print(f"Page: {source.metadata['page']}")
+                print(f"Section: {source.metadata['section']}")
+                print(f"Similarity: {source.score:.4f}")
+                print(source.text)
 
         except Exception as error:
 
