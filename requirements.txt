@@ -3,3 +3,5 @@ sentence-transformers
 numpy
 google-genai
 python-dotenv
+langchain-core
+langchain-text-splitters
