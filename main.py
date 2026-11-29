@@ -21,16 +21,20 @@ def build_pipeline() -> RAGPipeline:
         if not markdown_text.strip():
             raise ValueError("No text extracted from PDF")
 
+        embedding_model = EmbeddingModel()
+
+        # Advanced chunking
         chunks = chunk_text(
             text=markdown_text,
-            chunk_size=500,
-            chunk_overlap=100
+            tokenizer=embedding_model.tokenizer,
+            chunk_size=200,
+            chunk_overlap=30,
+            max_tokens=embedding_model.max_seq_length
         )
 
         if not chunks:
             raise ValueError("No chunks generated")
         
-        embedding_model = EmbeddingModel()
 
         embeddings = embedding_model.embed_documents(chunks)
 
