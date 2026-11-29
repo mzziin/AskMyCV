@@ -1,30 +1,84 @@
+from langchain_text_splitters import (
+    MarkdownHeaderTextSplitter,
+    RecursiveCharacterTextSplitter
+)
+from transformers import PreTrainedTokenizerBase
+
+
 def chunk_text(
     text: str,
-    chunk_size: int = 500,
-    chunk_overlap: int = 100
+    tokenizer: PreTrainedTokenizerBase,
+    chunk_size: int = 200,
+    chunk_overlap: int = 30,
+    max_tokens: int = 256
 ) -> list[str]:
 
-    if chunk_size <= 0:
-        raise ValueError("Chunk size must be positive")
+    if not text.strip():
+        return []
 
-    if not 0 <= chunk_overlap < chunk_size:
-        raise ValueError(
-            "Overlap must be non-negative and smaller than chunk size"
+    # Split by Markdown headings
+    markdown_splitter = MarkdownHeaderTextSplitter(
+        headers_to_split_on=[
+            ("#", "h1"),
+            ("##", "h2"),
+            ("###", "h3"),
+            ("####", "h4"),
+            ("#####", "h5"),
+            ("######", "h6")
+        ],
+        strip_headers=True
+    )
+
+    sections = markdown_splitter.split_text(text)
+
+    # Create token-aware recursive splitter
+    recursive_splitter = (
+        RecursiveCharacterTextSplitter
+        .from_huggingface_tokenizer(
+            tokenizer=tokenizer,
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap
         )
+    )
 
     chunks = []
 
-    step = chunk_size - chunk_overlap
+    for section in sections:
 
-    for start in range(0, len(text), step):
-        end = start + chunk_size
+        # Preserve heading hierarchy
+        headings = " > ".join(
+            section.metadata[f"h{i}"]
+            for i in range(1, 7)
+            if f"h{i}" in section.metadata
+        )
 
-        chunk = text[start:end]
+        # Split oversized sections
+        parts = recursive_splitter.split_text(
+            section.page_content
+        )
 
-        if chunk.strip():
+        for part in parts:
+
+            chunk = (
+                f"{headings}\n\n{part}"
+                if headings else part
+            )
+
+            # Validate the actual embedding token limit
+            token_count = len(
+                tokenizer.encode(
+                    chunk,
+                    add_special_tokens=True,
+                    truncation=False
+                )
+            )
+
+            if token_count > max_tokens:
+                raise ValueError(
+                    f"Chunk exceeds token limit: "
+                    f"{token_count}/{max_tokens}"
+                )
+
             chunks.append(chunk)
-
-        if end >= len(text):
-            break
 
     return chunks
