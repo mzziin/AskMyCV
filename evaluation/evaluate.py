@@ -57,7 +57,7 @@ def run_evaluation(name: str):
     faithfulness = Faithfulness(llm=evaluator)
     precision = ContextPrecision(llm=evaluator)
     recall = ContextRecall(llm=evaluator)
-    correctness = FactualCorrectness(llm=evaluator)
+    correctness = FactualCorrectness(llm=evaluator, mode="recall")
 
     # Load evaluation questions
     dataset = json.loads(
