@@ -1,22 +1,22 @@
 [
     {
         "question": "What is the candidate's highest educational qualification?",
-        "reference": "Master of Computer Applications (MCA)."
+        "reference": "The candidate is pursuing a Master of Computer Applications (MCA)."
     },
     {
-        "question": "What database was used in WorkNet?",
-        "reference": "Microsoft SQL Server."
+        "question": "Which programming languages does the candidate know?",
+        "reference": "Python, Java, C, C# and SQL."
     },
     {
-        "question": "How does Pied Piper transfer files?",
-        "reference": "Peer-to-peer file transfer using WebRTC DataChannels."
+        "question": "Does the candidate have any experience in backend development?",
+        "reference": "Yes. The candidate completed a Software Developer Internship at Luminar Technolab, developing RESTful APIs using C#, ASP.NET Core, Entity Framework and SQL Server."
     },
     {
-        "question": "What framework was used for signaling in Pied Piper?",
-        "reference": "FastAPI."
+        "question": "Has the candidate worked on any projects involving AI or RAG?",
+        "reference": "Yes. The candidate developed Argus, an AI-powered codebase intelligence engine featuring vector embeddings, hybrid search, Reciprocal Rank Fusion, reranking and contextual conversations."
     },
     {
-        "question": "How are passwords secured in WorkNet?",
-        "reference": "Passwords are hashed using BCrypt."
+        "question": "Does the candidate have any leadership experience?",
+        "reference": "Yes. The candidate served as Tech Lead at TinkerHub SIAS, leading campus developer initiatives, organizing technical events and conducting Git and GitHub workshops."
     }
 ]

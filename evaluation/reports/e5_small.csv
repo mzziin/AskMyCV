@@ -1,0 +1,16 @@
+question,reference,answer,faithfulness,context_precision,context_recall,factual_correctness,latency_seconds
+What is the candidate's highest educational qualification?,The candidate is pursuing a Master of Computer Applications (MCA).,"Based on the provided resume, the candidate's highest educational qualification is a **Master of Computer Applications**, which is currently in progress (expected 2025–2027) at TKM College of Engineering.",1.0,0.9999999999,1.0,0.0,1.350265806002426
+Which programming languages does the candidate know?,"Python, Java, C, C# and SQL.","Based on the provided resume, the candidate knows the following programming languages:
+- Python
+- Java
+- C#
+- C
+- SQL",1.0,0.9999999999,1.0,1.0,1.149909422005294
+Does the candidate have any experience in backend development?,"Yes. The candidate completed a Software Developer Internship at Luminar Technolab, developing RESTful APIs using C#, ASP.NET Core, Entity Framework and SQL Server.","Yes. According to the resume context, the candidate has backend-related experience through:
+
+* **Technical Training as a Software Developer Intern at Luminar Technolab (2024–2025):** Developed software applications and RESTful APIs using C#, ASP.NET Core, Entity Framework, and SQL Server following MVC and layered architectures.
+* **Technical Skills:** Experience with backend languages, frameworks, and databases including Python, Java, C#, SQL, FastAPI, ASP.NET Core, PostgreSQL, SQL Server, and MongoDB.",1.0,0.49999999995,1.0,0.0,1.4304886320023797
+Has the candidate worked on any projects involving AI or RAG?,"Yes. The candidate developed Argus, an AI-powered codebase intelligence engine featuring vector embeddings, hybrid search, Reciprocal Rank Fusion, reranking and contextual conversations.","Yes, the candidate developed **Argus — AI Codebase Intelligence Engine**, an AI-powered, multi-language codebase intelligence engine using Python, FastAPI, vector embeddings, PostgreSQL, and pgvector. This project also involved implementing a custom RAG (Retrieval-Augmented Generation) pipeline with hybrid search, Reciprocal Rank Fusion, reranking, contextual conversations, and commit-specific source citations.",1.0,0.9999999999,1.0,0.5,1.330343259993242
+Does the candidate have any leadership experience?,"Yes. The candidate served as Tech Lead at TinkerHub SIAS, leading campus developer initiatives, organizing technical events and conducting Git and GitHub workshops.","Yes, the candidate has the following leadership experience based on the resume:
+
+- **Tech Lead - TinkerHub SIAS:** Led campus developer initiatives, organized technical events, and conducted hands-on workshops on Git and GitHub version control workflows for undergraduate students.",1.0,0.9999999999,1.0,0.8,1.325386084994534
