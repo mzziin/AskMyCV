@@ -1,13 +1,10 @@
+import os
 from dataclasses import dataclass
 
+import chromadb
 import numpy as np
 
 from langchain_core.documents import Document
-
-from app.retrieval.similarity import (
-    calculate_similarity,
-    rank_by_similarity
-)
 
 
 @dataclass
@@ -31,32 +28,68 @@ class SearchResult:
 
 class VectorStore:
 
-    def __init__(self):
-
-        self.documents: list[Document] = []
-        self.embeddings: np.ndarray | None = None
-
-    def add_documents(
+    def __init__(
         self,
-        documents: list[Document],
-        embeddings: np.ndarray
-    ) -> None:
+        embedding_model_name: str,
+        collection_name: str = "resumes"
+    ):
+
+        self.client = chromadb.PersistentClient(
+            path=os.getenv("CHROMA_PATH", "data/chroma")
+        )
+
+        self.collection = self.client.get_or_create_collection(
+            name=collection_name,
+            embedding_function=None,
+            configuration={
+                "hnsw": {
+                    "space": "cosine"
+                }
+            },
+            metadata={
+                "embedding_model": embedding_model_name
+            }
+        )
+
+        stored_metadata = self.collection.metadata or {}
+
+        if stored_metadata.get("embedding_model") != embedding_model_name:
+            raise ValueError(
+                "Embedding model mismatch. "
+                "Create a new collection or rebuild the index."
+            )
+
+    def count(self) -> int:
+        return self.collection.count()
+
+    def add_documents(self, documents: list[Document], embeddings: np.ndarray) -> None:
 
         if embeddings.ndim != 2:
             raise ValueError("Embeddings must be a 2D matrix")
 
         if len(documents) != len(embeddings):
-            raise ValueError("Document and embedding count must match")
+            raise ValueError(
+                "Document and embedding count must match"
+            )
 
         if not documents:
             raise ValueError("No documents provided")
 
-        self.documents = [
-            document.model_copy(deep=True)
-            for document in documents
-        ]
-
-        self.embeddings = embeddings.copy()
+        self.collection.upsert(
+            ids=[
+                doc.metadata["chunk_id"]
+                for doc in documents
+            ],
+            documents=[
+                doc.page_content
+                for doc in documents
+            ],
+            embeddings=embeddings.tolist(),
+            metadatas=[
+                doc.metadata
+                for doc in documents
+            ]
+        )
 
     def search(
         self,
@@ -65,31 +98,54 @@ class VectorStore:
         threshold: float | None = None
     ) -> list[SearchResult]:
 
-        if self.embeddings is None:
-            raise ValueError("Vector store is empty")
-
         if top_k <= 0:
             raise ValueError("Top K must be positive")
 
-        scores = calculate_similarity(
-            query_embedding,
-            self.embeddings
+        if self.count() == 0:
+            return []
+
+        response = self.collection.query(
+            query_embeddings=[query_embedding.tolist()],
+            n_results=min(top_k, self.count()),
+            include=[
+                "documents",
+                "metadatas",
+                "distances"
+            ]
         )
 
-        ranked_indices = rank_by_similarity(scores)
+        documents = response["documents"]
+        metadatas = response["metadatas"]
+        distances = response["distances"]
+
+        if (
+            documents is None
+            or metadatas is None
+            or distances is None
+        ):
+            return []
 
         results = []
 
-        for index in ranked_indices[:top_k]:
+        for text, metadata, distance in zip(
+            documents[0],
+            metadatas[0],
+            distances[0]
+        ):
 
-            score = float(scores[index])
+            score = 1.0 - distance
 
             if threshold is not None and score < threshold:
                 continue
 
+            document = Document(
+                page_content=text,
+                metadata=metadata
+            )
+
             results.append(
                 SearchResult(
-                    document=self.documents[index],
+                    document=document,
                     score=score
                 )
             )
