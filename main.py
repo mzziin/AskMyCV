@@ -1,6 +1,8 @@
 import argparse
 from pathlib import Path
 
+import os
+
 from dotenv import load_dotenv
 
 from app.embeddings.model import EmbeddingModel
@@ -34,7 +36,10 @@ def build_pipeline(force: bool = False) -> RAGPipeline:
     # Initialize retriever
     retriever = Retriever(
         embedding_model=embedding_model,
-        vector_store=vector_store
+        vector_store=vector_store,
+        hybrid=os.getenv(
+            "HYBRID_SEARCH", "true"
+        ).lower() == "true"
     )
 
     # Initialize RAG pipeline

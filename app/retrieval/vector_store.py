@@ -178,6 +178,33 @@ class VectorStore:
 
         return deleted
 
+
+    def get_documents(self) -> list[Document]:
+
+        response = self.collection.get(
+            include=["documents", "metadatas"]
+        )
+
+        documents = response["documents"]
+        metadatas = response["metadatas"]
+
+        if documents is None or metadatas is None:
+            return []
+
+        return [
+            Document(
+                id=chunk_id,
+                page_content=text,
+                metadata=metadata
+            )
+            for chunk_id, text, metadata in zip(
+                response["ids"],
+                documents,
+                metadatas
+            )
+        ]
+
+
     def clear(self) -> None:
 
         ids = self.collection.get(
