@@ -151,3 +151,38 @@ class VectorStore:
             )
 
         return results
+    
+    
+    def list_collections(self) -> list[str]:
+
+        return [
+            collection.name
+            for collection in self.client.list_collections()
+        ]
+
+
+    def cleanup_collections(self, prefix: str) -> int:
+
+        deleted = 0
+
+        for name in self.list_collections():
+
+            if (
+                name.startswith(f"{prefix}-")
+                and name != self.collection.name
+            ):
+
+                self.client.delete_collection(name=name)
+
+                deleted += 1
+
+        return deleted
+
+    def clear(self) -> None:
+
+        ids = self.collection.get(
+            include=[]
+        )["ids"]
+
+        if ids:
+            self.collection.delete(ids=ids)

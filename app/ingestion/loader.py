@@ -1,5 +1,5 @@
 from pathlib import Path
-from uuid import uuid4
+from app.ingestion.identity import generate_document_id
 
 import pymupdf
 from langchain_core.documents import Document
@@ -8,8 +8,8 @@ from langchain_core.documents import Document
 def load_pdf(file_path: str | Path) -> list[Document]:
 
     path = Path(file_path)
-    document_id = uuid4().hex
-
+    document_id = generate_document_id(path)
+    
     with pymupdf.open(path) as pdf:
         pages = pdf.to_markdown(page_chunks=True)
 
