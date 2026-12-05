@@ -9,6 +9,7 @@ from app.embeddings.model import EmbeddingModel
 from app.ingestion.indexer import Indexer
 from app.retrieval.retriever import Retriever
 from app.generation.llm import LLM
+from app.retrieval.reranker import Reranker
 from app.rag.pipeline import RAGPipeline
 
 
@@ -30,6 +31,12 @@ def build_pipeline(force: bool = False) -> RAGPipeline:
         force=force
     )
 
+    reranker = (
+    Reranker()
+        if os.getenv("RERANKING", "true").lower() == "true"
+        else None
+    )
+
     print(f"Embedding model: {embedding_model.model_name}")
     print(f"Total chunks: {vector_store.count()}")
 
@@ -39,7 +46,8 @@ def build_pipeline(force: bool = False) -> RAGPipeline:
         vector_store=vector_store,
         hybrid=os.getenv(
             "HYBRID_SEARCH", "true"
-        ).lower() == "true"
+        ).lower() == "true",
+        reranker=reranker
     )
 
     # Initialize RAG pipeline

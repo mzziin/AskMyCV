@@ -7,6 +7,7 @@ from app.retrieval.vector_store import (
 
 from app.retrieval.bm25 import BM25Retriever
 from app.retrieval.fusion import reciprocal_rank_fusion
+from app.retrieval.reranker import Reranker
 
 
 class Retriever:
@@ -15,12 +16,14 @@ class Retriever:
         self,
         embedding_model: EmbeddingModel,
         vector_store: VectorStore,
-        hybrid: bool = True
+        hybrid: bool = True,
+        reranker: Reranker | None = None
     ):
 
         self.embedding_model = embedding_model
         self.vector_store = vector_store
         self.hybrid = hybrid
+        self.reranker = reranker
 
         self.bm25 = (
             BM25Retriever(vector_store.get_documents())
@@ -44,36 +47,46 @@ class Retriever:
             self.embedding_model.embed_query(question)
         )
 
-        # Dense-only retrieval
-        if not self.hybrid or self.bm25 is None:
+        candidate_k = (
+            max(10, top_k)
+            if self.hybrid or self.reranker is not None
+            else top_k
+        )
 
-            return self.vector_store.search(
-                query_embedding=query_embedding,
-                top_k=top_k,
-                threshold=threshold
-            )
-
-        candidate_k = max(10, top_k)
-
-        # Dense retrieval
+        # Stage 1: Dense retrieval
         dense_results = self.vector_store.search(
             query_embedding=query_embedding,
             top_k=candidate_k,
             threshold=threshold
         )
 
-        # Sparse retrieval
-        sparse_results = self.bm25.search(
-            query=question,
-            top_k=candidate_k
-        )
+        # Stage 2: Hybrid retrieval and fusion
+        if self.hybrid and self.bm25 is not None:
 
-        # Fuse both ranked lists
-        return reciprocal_rank_fusion(
-            rankings=[
-                dense_results,
-                sparse_results
-            ],
-            top_k=top_k,
-            k=60
-        )
+            sparse_results = self.bm25.search(
+                query=question,
+                top_k=candidate_k
+            )
+
+            candidates = reciprocal_rank_fusion(
+                rankings=[
+                    dense_results,
+                    sparse_results
+                ],
+                top_k=candidate_k,
+                k=60
+            )
+
+        else:
+            candidates = dense_results
+
+        # Stage 3: Reranking
+        if self.reranker is not None:
+
+            return self.reranker.rerank(
+                query=question,
+                results=candidates,
+                top_k=top_k
+            )
+
+        return candidates[:top_k]
