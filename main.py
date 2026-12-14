@@ -6,11 +6,13 @@ import os
 from dotenv import load_dotenv
 
 from app.embeddings.model import EmbeddingModel
+from app.generation import llm
 from app.ingestion.indexer import Indexer
 from app.retrieval.retriever import Retriever
 from app.generation.llm import LLM
 from app.retrieval.reranker import Reranker
 from app.rag.pipeline import RAGPipeline
+from app.retrieval.query_expander import QueryExpander
 
 
 def build_pipeline(force: bool = False) -> RAGPipeline:
@@ -31,14 +33,19 @@ def build_pipeline(force: bool = False) -> RAGPipeline:
         force=force
     )
 
+    llm = LLM()
+
     reranker = (
-    Reranker()
+        Reranker()
         if os.getenv("RERANKING", "true").lower() == "true"
         else None
     )
 
-    print(f"Embedding model: {embedding_model.model_name}")
-    print(f"Total chunks: {vector_store.count()}")
+    query_expander = (
+        QueryExpander(llm=llm)
+        if os.getenv("QUERY_EXPANSION", "false").lower() == "true"
+        else None
+    )
 
     # Initialize retriever
     retriever = Retriever(
@@ -47,8 +54,16 @@ def build_pipeline(force: bool = False) -> RAGPipeline:
         hybrid=os.getenv(
             "HYBRID_SEARCH", "true"
         ).lower() == "true",
-        reranker=reranker
+        reranker=reranker,
+        query_expander=query_expander
     )
+
+    print(f"Embedding model: {embedding_model.model_name}")
+    print(f"Total chunks: {vector_store.count()}")
+    print(f"Hybrid search: {retriever.hybrid}")
+    print(f"Reranking: {reranker is not None}")
+    print(f"Query expansion: {query_expander is not None}")
+
 
     # Initialize RAG pipeline
     return RAGPipeline(

@@ -19,14 +19,19 @@ class LLM:
 
         self.client = genai.Client(api_key=api_key)
 
-    def generate(self, prompt: str) -> str:
+    def generate(
+        self,
+        prompt: str,
+        system_prompt: str = SYSTEM_PROMPT,
+        max_output_tokens: int = 1024
+    ) -> str:
 
         response = self.client.models.generate_content(
             model=self.model_name,
             contents=prompt,
             config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                max_output_tokens=1024
+                system_instruction=system_prompt,
+                max_output_tokens=max_output_tokens
             )
         )
 

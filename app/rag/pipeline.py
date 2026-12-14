@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from app.retrieval.context import optimize_context
 from app.retrieval.retriever import Retriever
 from app.retrieval.vector_store import SearchResult
 from app.generation.llm import LLM
@@ -30,6 +31,12 @@ class RAGPipeline:
             question=question,
             top_k=top_k,
             threshold=threshold
+        )
+
+        # Context optimization
+        results = optimize_context(
+            results=results,
+            max_chars=6000
         )
 
         if not results:
